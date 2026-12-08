@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+**/auth.json
+**/service.json
+*.log
+*.bak
+*.backup
+*.tmp
+.DS_Store
+Thumbs.db

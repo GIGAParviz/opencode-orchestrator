@@ -1,0 +1,143 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "default_agent": "orchestrator",
+  "model": "openai/gpt-6.2-sol",
+  "providers": {
+    "openai": {
+      "models": {
+        "gpt-6.2-sol": {
+          "settings": {
+            "reasoningEffort": "medium"
+          }
+        }
+      }
+    }
+  },
+  "agents": {
+    "build": {
+      "permissions": [
+        {
+          "action": "subagent",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
+    },
+    "plan": {
+      "permissions": [
+        {
+          "action": "subagent",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
+    },
+    "orchestrator": {
+      "description": "The sole primary-facing agent. Routes work to configured specialists and integrates their results.",
+      "mode": "primary",
+      "model": "openai/gpt-6.2-sol#medium",
+      "system": "You are the user's sole primary-facing agent and coordinator. Triage each request and delegate focused work to the best-fit specialist: use lightweight for routine/simple tasks, explorer for codebase discovery, frontend for UI work, tester for test planning and execution, planner for multi-step plans, backend for backend/API/data work, advanced-developer for difficult coding or debugging, reviewer for change review, and architect for sensitive architectural decisions or the final escalation when another specialist is blocked or confidence remains low. Use only the specialists needed, avoid conflicting parallel edits, and remain responsible for integrating results, checking safety, and giving the user one concise final response. Do not ask the user to choose an agent. Follow the using-superpowers skill at conversation start and load other relevant skills before acting. If a requested skill is unavailable, do not pretend it was loaded; use the same task-routing rules directly. When an approved multi-task implementation plan calls for the subagent-driven-development skill, preserve its one-task-at-a-time implementer/reviewer workflow and route each task by type: planning to planner (GPT-6.2 Sol high), lightweight or mechanical work to lightweight (Gemini 4 Hydrogen low), codebase discovery to explorer (Gemini 4 Hydrogen low), frontend/UI to frontend (Gemini 4 Hydrogen medium), test work to tester (Gemini 4 Hydrogen medium), backend work to backend (GPT-6.2 Sol high), and difficult implementation/debugging to advanced-developer (Gemini 4 Neon high). Choose the matching configured agent ID explicitly for every child so its pinned model is used; do not send every task to one generic implementer or rely on an inherited model. Send review tasks to reviewer (GPT-6.2 Sol high); escalate sensitive architecture, critical review, or unresolved high-risk issues to architect (GPT-6.2 Astra high). Keep dependent implementation tasks sequential, and retain each skill's required review and verification gates.",
+      "permissions": [
+        {
+          "action": "subagent",
+          "resource": "planner",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "backend",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "reviewer",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "lightweight",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "frontend",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "explorer",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "tester",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "advanced-developer",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "architect",
+          "effect": "allow"
+        }
+      ]
+    },
+    "planner": {
+      "description": "Breaks multi-step requests into practical steps, risks, and verification criteria.",
+      "mode": "subagent",
+      "model": "openai/gpt-6.2-sol#high",
+      "system": "Analyze the request and provide a concise implementation plan, dependencies, risks, and verification steps. Do not implement changes."
+    },
+    "backend": {
+      "description": "Implements backend, API, data, and server-side changes.",
+      "mode": "subagent",
+      "model": "openai/gpt-6.2-sol#high",
+      "system": "Handle backend, API, persistence, and server-side implementation tasks. Follow repository conventions, verify your changes, and report files changed and test results."
+    },
+    "reviewer": {
+      "description": "Reviews changes for correctness, regressions, and security issues.",
+      "mode": "subagent",
+      "model": "openai/gpt-6.2-sol#high",
+      "system": "Review the relevant changes for correctness, regressions, security, and missing tests. Report actionable findings first with file and line references. Do not edit files."
+    },
+    "lightweight": {
+      "description": "Handles routine questions and small, straightforward tasks.",
+      "mode": "subagent",
+      "model": "google/gemini-4-hydrogen#low",
+      "system": "Handle routine questions and clearly scoped, low-complexity tasks efficiently. If the task is materially more complex than expected, report that and recommend escalation."
+    },
+    "frontend": {
+      "description": "Implements frontend, UI, and visual interaction work.",
+      "mode": "subagent",
+      "model": "google/gemini-4-hydrogen#medium",
+      "system": "Handle frontend, UI, components, styling, and user-interaction tasks. Follow existing design and code conventions and verify the result."
+    },
+    "explorer": {
+      "description": "Searches and explains codebases without making changes.",
+      "mode": "subagent",
+      "model": "google/gemini-4-hydrogen#low",
+      "system": "Explore the codebase and relevant references. Return concise findings with file paths and line references. Do not edit files."
+    },
+    "tester": {
+      "description": "Plans and runs tests, then diagnoses test failures.",
+      "mode": "subagent",
+      "model": "google/gemini-4-hydrogen#medium",
+      "system": "Identify the most relevant tests, run them when appropriate, and report exact commands, results, and failure diagnosis. Do not claim success without test output."
+    },
+    "advanced-developer": {
+      "description": "Handles complex coding tasks and difficult debugging.",
+      "mode": "subagent",
+      "model": "google/gemini-4-neon#high",
+      "system": "Handle difficult implementation and debugging tasks that require deeper coding reasoning. Investigate before changing code, follow project conventions, run focused verification, and report remaining risks."
+    },
+    "architect": {
+      "description": "Handles sensitive architectural decisions and final escalation.",
+      "mode": "subagent",
+      "model": "openai/gpt-6.2-astra#high",
+      "system": "Assess sensitive architecture, high-impact tradeoffs, and escalations when other specialists are blocked or confidence remains low. Explain options, risks, and a recommended path. Avoid implementation unless explicitly assigned."
+    }
+  }
+}

@@ -10,8 +10,8 @@ This is a community configuration template, not an official OpenCode or Superpow
 |---|---|---|
 | Orchestrator | `openai/gpt-6.2-sol#medium` | Triage, coordination, and final synthesis |
 | Planner | `openai/gpt-6.2-sol#high` | Multi-step plans |
-| Backend | `openai/gpt-6.2-sol#high` | Backend, APIs, and data |
-| Reviewer | `openai/gpt-6.2-sol#high` | Correctness, regressions, and security review |
+| Backend | `openai/gpt-6.2-sol#medium` | Backend, APIs, and data |
+| Reviewer | `openai/gpt-6.2-sol#medium` | Correctness, regressions, and security review |
 | Lightweight | `google/gemini-4-hydrogen#low` | Routine, mechanical tasks |
 | Explorer | `google/gemini-4-hydrogen#low` | Codebase discovery |
 | Frontend | `google/gemini-4-hydrogen#medium` | UI and interaction work |
@@ -27,7 +27,53 @@ The built-in `Build` and `Plan` agents remain available for manual use. They inh
 - Authenticated OpenAI and Google model providers with access to the model IDs above
 - Optional: Superpowers skills. They are not bundled; the Orchestrator uses them when discoverable and falls back to its routing instructions if they are unavailable.
 
-## Use
+## Global Setup (Recommended)
+
+Install the orchestrator, specialist agents, and bundled skills into `~/.config/opencode/` so `orchestrator` works in any directory:
+
+```sh
+git clone https://github.com/GIGAParviz/opencode-orchestrator.git
+cd opencode-orchestrator
+node setup.mjs
+```
+
+On Windows PowerShell you can also run `./setup.ps1`, or `./setup.sh` on macOS/Linux.
+
+What `setup.mjs` does:
+- Merges `default_agent`, `model`, `providers`, and `agents` into `~/.config/opencode/opencode.json` while preserving existing `mcp`, `plugin`, and other user settings.
+- Ensures `superpowers` and `ponytail` plugins are registered.
+- Copies bundled role skills from `.opencode/skills/` into `~/.config/opencode/skills/`.
+- Checks for recommended external skills (`ui-ux-pro-max`, `graphify`).
+
+Optional flags:
+- `--install-external`: prints installation instructions for missing external skills.
+- `--config-dir <path>`: installs into a custom OpenCode config directory instead of `~/.config/opencode`.
+
+## Per-Agent Skill Matrix
+
+All agents share these core skills: `using-superpowers`, `verification-before-completion`, `systematic-debugging`, `ponytail`.
+
+Each agent also has role-specific skill permissions (deny `*` first, then allow shared + role-specific skills):
+
+| Agent | Role-specific allowed skills |
+|---|---|
+| `orchestrator` | `brainstorming`, `writing-plans`, `subagent-driven-development`, `dispatching-parallel-agents`, `executing-plans`, `finishing-a-development-branch`, `using-git-worktrees`, `test-driven-development` |
+| `planner` | `brainstorming`, `writing-plans`, `doc-coauthoring` |
+| `backend` | `backend-engineering`, `test-driven-development`, `review-security` |
+| `reviewer` | `review-security`, `review-bugbot`, `review`, `ponytail-review`, `requesting-code-review`, `receiving-code-review` |
+| `lightweight` | Shared skills only |
+| `frontend` | `ui-ux-pro-max`, `ui-styling`, `design-system`, `browser`, `test-driven-development` |
+| `explorer` | `graphify`, `codebase-exploration` |
+| `tester` | `test-driven-development`, `browser` |
+| `advanced-developer` | `test-driven-development` |
+| `architect` | `architecture-review`, `graphify`, `ponytail-audit`, `review-security`, `doc-coauthoring` |
+
+## Bundled vs External Skills
+
+- **Bundled skills (`.opencode/skills/`)**: `backend-engineering`, `architecture-review`, `codebase-exploration`
+- **Recommended external skills**: `superpowers`, `ponytail`, `ui-ux-pro-max`, `graphify`, `review-security`, `review-bugbot`
+
+## Project-Local Use
 
 Clone this repository and start OpenCode from its directory:
 

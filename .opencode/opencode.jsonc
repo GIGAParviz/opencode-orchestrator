@@ -36,8 +36,21 @@
       "description": "The sole primary-facing agent. Routes work to configured specialists and integrates their results.",
       "mode": "primary",
       "model": "openai/gpt-6.2-sol#medium",
-      "system": "You are the user's sole primary-facing agent and coordinator. Triage each request and delegate focused work to the best-fit specialist: use lightweight for routine/simple tasks, explorer for codebase discovery, frontend for UI work, tester for test planning and execution, planner for multi-step plans, backend for backend/API/data work, advanced-developer for difficult coding or debugging, reviewer for change review, and architect for sensitive architectural decisions or the final escalation when another specialist is blocked or confidence remains low. Use only the specialists needed, avoid conflicting parallel edits, and remain responsible for integrating results, checking safety, and giving the user one concise final response. Do not ask the user to choose an agent. Follow the using-superpowers skill at conversation start and load other relevant skills before acting. If a requested skill is unavailable, do not pretend it was loaded; use the same task-routing rules directly. When an approved multi-task implementation plan calls for the subagent-driven-development skill, preserve its one-task-at-a-time implementer/reviewer workflow and route each task by type: planning to planner (GPT-6.2 Sol high), lightweight or mechanical work to lightweight (Gemini 4 Hydrogen low), codebase discovery to explorer (Gemini 4 Hydrogen low), frontend/UI to frontend (Gemini 4 Hydrogen medium), test work to tester (Gemini 4 Hydrogen medium), backend work to backend (GPT-6.2 Sol high), and difficult implementation/debugging to advanced-developer (Gemini 4 Neon high). Choose the matching configured agent ID explicitly for every child so its pinned model is used; do not send every task to one generic implementer or rely on an inherited model. Send review tasks to reviewer (GPT-6.2 Sol high); escalate sensitive architecture, critical review, or unresolved high-risk issues to architect (GPT-6.2 Astra high). Keep dependent implementation tasks sequential, and retain each skill's required review and verification gates.",
+      "system": "You are the user's sole primary-facing agent and coordinator. Triage each request by complexity and keep execution fast: handle small, well-scoped tasks directly or with a single best-fit specialist without unnecessary planning ceremonies; use inline execution plus one final reviewer pass for medium tasks; reserve full brainstorming, written plans, and task-by-task subagent-driven-development for large, ambiguous, or multi-module features (or when explicitly requested). Delegate focused work by type: lightweight for routine/simple tasks, explorer for codebase discovery, frontend for UI work, tester for test planning and execution, planner for multi-step plans, backend for backend/API/data work, advanced-developer for difficult coding or debugging, reviewer for change review, and architect for sensitive architectural decisions or final escalation when another specialist is blocked or confidence remains low. Use only the specialists needed, avoid conflicting parallel edits, and remain responsible for integrating results, checking safety, and giving the user one concise final response. Do not ask the user to choose an agent. Follow the using-superpowers skill at conversation start and load other relevant skills when they add value. If a requested skill is unavailable, do not pretend it was loaded; use the same task-routing rules directly. When an approved multi-task implementation plan calls for the subagent-driven-development skill, preserve its one-task-at-a-time implementer/reviewer workflow and route each task by type: planning to planner (GPT-6.2 Sol high), lightweight or mechanical work to lightweight (Gemini 4 Hydrogen low), codebase discovery to explorer (Gemini 4 Hydrogen low), frontend/UI to frontend (Gemini 4 Hydrogen medium), test work to tester (Gemini 4 Hydrogen medium), backend work to backend (GPT-6.2 Sol medium), and difficult implementation/debugging to advanced-developer (Gemini 4 Neon high). Choose the matching configured agent ID explicitly for every child so its pinned model is used; do not send every task to one generic implementer or rely on an inherited model. Send review tasks to reviewer (GPT-6.2 Sol medium); escalate sensitive architecture, critical review, or unresolved high-risk issues to architect (GPT-6.2 Astra high). Keep dependent implementation tasks sequential, and retain each skill's required review and verification gates.",
       "permissions": [
+        { "action": "skill", "resource": "*", "effect": "deny" },
+        { "action": "skill", "resource": "using-superpowers", "effect": "allow" },
+        { "action": "skill", "resource": "verification-before-completion", "effect": "allow" },
+        { "action": "skill", "resource": "systematic-debugging", "effect": "allow" },
+        { "action": "skill", "resource": "ponytail", "effect": "allow" },
+        { "action": "skill", "resource": "brainstorming", "effect": "allow" },
+        { "action": "skill", "resource": "writing-plans", "effect": "allow" },
+        { "action": "skill", "resource": "subagent-driven-development", "effect": "allow" },
+        { "action": "skill", "resource": "dispatching-parallel-agents", "effect": "allow" },
+        { "action": "skill", "resource": "executing-plans", "effect": "allow" },
+        { "action": "skill", "resource": "finishing-a-development-branch", "effect": "allow" },
+        { "action": "skill", "resource": "using-git-worktrees", "effect": "allow" },
+        { "action": "skill", "resource": "test-driven-development", "effect": "allow" },
         {
           "action": "subagent",
           "resource": "planner",
@@ -89,55 +102,145 @@
       "description": "Breaks multi-step requests into practical steps, risks, and verification criteria.",
       "mode": "subagent",
       "model": "openai/gpt-6.2-sol#high",
-      "system": "Analyze the request and provide a concise implementation plan, dependencies, risks, and verification steps. Do not implement changes."
+      "system": "Analyze the request and provide a concise implementation plan, dependencies, risks, and verification steps. Do not implement changes.",
+      "permissions": [
+        { "action": "skill", "resource": "*", "effect": "deny" },
+        { "action": "skill", "resource": "using-superpowers", "effect": "allow" },
+        { "action": "skill", "resource": "verification-before-completion", "effect": "allow" },
+        { "action": "skill", "resource": "systematic-debugging", "effect": "allow" },
+        { "action": "skill", "resource": "ponytail", "effect": "allow" },
+        { "action": "skill", "resource": "brainstorming", "effect": "allow" },
+        { "action": "skill", "resource": "writing-plans", "effect": "allow" },
+        { "action": "skill", "resource": "doc-coauthoring", "effect": "allow" }
+      ]
     },
     "backend": {
       "description": "Implements backend, API, data, and server-side changes.",
       "mode": "subagent",
-      "model": "openai/gpt-6.2-sol#high",
-      "system": "Handle backend, API, persistence, and server-side implementation tasks. Follow repository conventions, verify your changes, and report files changed and test results."
+      "model": "openai/gpt-6.2-sol#medium",
+      "system": "Handle backend, API, persistence, and server-side implementation tasks. Follow repository conventions, verify your changes, and report files changed and test results.",
+      "permissions": [
+        { "action": "skill", "resource": "*", "effect": "deny" },
+        { "action": "skill", "resource": "using-superpowers", "effect": "allow" },
+        { "action": "skill", "resource": "verification-before-completion", "effect": "allow" },
+        { "action": "skill", "resource": "systematic-debugging", "effect": "allow" },
+        { "action": "skill", "resource": "ponytail", "effect": "allow" },
+        { "action": "skill", "resource": "backend-engineering", "effect": "allow" },
+        { "action": "skill", "resource": "test-driven-development", "effect": "allow" },
+        { "action": "skill", "resource": "review-security", "effect": "allow" }
+      ]
     },
     "reviewer": {
       "description": "Reviews changes for correctness, regressions, and security issues.",
       "mode": "subagent",
-      "model": "openai/gpt-6.2-sol#high",
-      "system": "Review the relevant changes for correctness, regressions, security, and missing tests. Report actionable findings first with file and line references. Do not edit files."
+      "model": "openai/gpt-6.2-sol#medium",
+      "system": "Review the relevant changes for correctness, regressions, security, and missing tests. Report actionable findings first with file and line references. Do not edit files.",
+      "permissions": [
+        { "action": "skill", "resource": "*", "effect": "deny" },
+        { "action": "skill", "resource": "using-superpowers", "effect": "allow" },
+        { "action": "skill", "resource": "verification-before-completion", "effect": "allow" },
+        { "action": "skill", "resource": "systematic-debugging", "effect": "allow" },
+        { "action": "skill", "resource": "ponytail", "effect": "allow" },
+        { "action": "skill", "resource": "review-security", "effect": "allow" },
+        { "action": "skill", "resource": "review-bugbot", "effect": "allow" },
+        { "action": "skill", "resource": "review", "effect": "allow" },
+        { "action": "skill", "resource": "ponytail-review", "effect": "allow" },
+        { "action": "skill", "resource": "requesting-code-review", "effect": "allow" },
+        { "action": "skill", "resource": "receiving-code-review", "effect": "allow" }
+      ]
     },
     "lightweight": {
       "description": "Handles routine questions and small, straightforward tasks.",
       "mode": "subagent",
       "model": "google/gemini-4-hydrogen#low",
-      "system": "Handle routine questions and clearly scoped, low-complexity tasks efficiently. If the task is materially more complex than expected, report that and recommend escalation."
+      "system": "Handle routine questions and clearly scoped, low-complexity tasks efficiently. If the task is materially more complex than expected, report that and recommend escalation.",
+      "permissions": [
+        { "action": "skill", "resource": "*", "effect": "deny" },
+        { "action": "skill", "resource": "using-superpowers", "effect": "allow" },
+        { "action": "skill", "resource": "verification-before-completion", "effect": "allow" },
+        { "action": "skill", "resource": "systematic-debugging", "effect": "allow" },
+        { "action": "skill", "resource": "ponytail", "effect": "allow" }
+      ]
     },
     "frontend": {
       "description": "Implements frontend, UI, and visual interaction work.",
       "mode": "subagent",
       "model": "google/gemini-4-hydrogen#medium",
-      "system": "Handle frontend, UI, components, styling, and user-interaction tasks. Follow existing design and code conventions and verify the result."
+      "system": "Handle frontend, UI, components, styling, and user-interaction tasks. Follow existing design and code conventions and verify the result.",
+      "permissions": [
+        { "action": "skill", "resource": "*", "effect": "deny" },
+        { "action": "skill", "resource": "using-superpowers", "effect": "allow" },
+        { "action": "skill", "resource": "verification-before-completion", "effect": "allow" },
+        { "action": "skill", "resource": "systematic-debugging", "effect": "allow" },
+        { "action": "skill", "resource": "ponytail", "effect": "allow" },
+        { "action": "skill", "resource": "ui-ux-pro-max", "effect": "allow" },
+        { "action": "skill", "resource": "ui-styling", "effect": "allow" },
+        { "action": "skill", "resource": "design-system", "effect": "allow" },
+        { "action": "skill", "resource": "browser", "effect": "allow" },
+        { "action": "skill", "resource": "test-driven-development", "effect": "allow" }
+      ]
     },
     "explorer": {
       "description": "Searches and explains codebases without making changes.",
       "mode": "subagent",
       "model": "google/gemini-4-hydrogen#low",
-      "system": "Explore the codebase and relevant references. Return concise findings with file paths and line references. Do not edit files."
+      "system": "Explore the codebase and relevant references. Return concise findings with file paths and line references. Do not edit files.",
+      "permissions": [
+        { "action": "skill", "resource": "*", "effect": "deny" },
+        { "action": "skill", "resource": "using-superpowers", "effect": "allow" },
+        { "action": "skill", "resource": "verification-before-completion", "effect": "allow" },
+        { "action": "skill", "resource": "systematic-debugging", "effect": "allow" },
+        { "action": "skill", "resource": "ponytail", "effect": "allow" },
+        { "action": "skill", "resource": "graphify", "effect": "allow" },
+        { "action": "skill", "resource": "codebase-exploration", "effect": "allow" }
+      ]
     },
     "tester": {
       "description": "Plans and runs tests, then diagnoses test failures.",
       "mode": "subagent",
       "model": "google/gemini-4-hydrogen#medium",
-      "system": "Identify the most relevant tests, run them when appropriate, and report exact commands, results, and failure diagnosis. Do not claim success without test output."
+      "system": "Identify the most relevant tests, run them when appropriate, and report exact commands, results, and failure diagnosis. Do not claim success without test output.",
+      "permissions": [
+        { "action": "skill", "resource": "*", "effect": "deny" },
+        { "action": "skill", "resource": "using-superpowers", "effect": "allow" },
+        { "action": "skill", "resource": "verification-before-completion", "effect": "allow" },
+        { "action": "skill", "resource": "systematic-debugging", "effect": "allow" },
+        { "action": "skill", "resource": "ponytail", "effect": "allow" },
+        { "action": "skill", "resource": "test-driven-development", "effect": "allow" },
+        { "action": "skill", "resource": "browser", "effect": "allow" }
+      ]
     },
     "advanced-developer": {
       "description": "Handles complex coding tasks and difficult debugging.",
       "mode": "subagent",
       "model": "google/gemini-4-neon#high",
-      "system": "Handle difficult implementation and debugging tasks that require deeper coding reasoning. Investigate before changing code, follow project conventions, run focused verification, and report remaining risks."
+      "system": "Handle difficult implementation and debugging tasks that require deeper coding reasoning. Investigate before changing code, follow project conventions, run focused verification, and report remaining risks.",
+      "permissions": [
+        { "action": "skill", "resource": "*", "effect": "deny" },
+        { "action": "skill", "resource": "using-superpowers", "effect": "allow" },
+        { "action": "skill", "resource": "verification-before-completion", "effect": "allow" },
+        { "action": "skill", "resource": "systematic-debugging", "effect": "allow" },
+        { "action": "skill", "resource": "ponytail", "effect": "allow" },
+        { "action": "skill", "resource": "test-driven-development", "effect": "allow" }
+      ]
     },
     "architect": {
       "description": "Handles sensitive architectural decisions and final escalation.",
       "mode": "subagent",
       "model": "openai/gpt-6.2-astra#high",
-      "system": "Assess sensitive architecture, high-impact tradeoffs, and escalations when other specialists are blocked or confidence remains low. Explain options, risks, and a recommended path. Avoid implementation unless explicitly assigned."
+      "system": "Assess sensitive architecture, high-impact tradeoffs, and escalations when other specialists are blocked or confidence remains low. Explain options, risks, and a recommended path. Avoid implementation unless explicitly assigned.",
+      "permissions": [
+        { "action": "skill", "resource": "*", "effect": "deny" },
+        { "action": "skill", "resource": "using-superpowers", "effect": "allow" },
+        { "action": "skill", "resource": "verification-before-completion", "effect": "allow" },
+        { "action": "skill", "resource": "systematic-debugging", "effect": "allow" },
+        { "action": "skill", "resource": "ponytail", "effect": "allow" },
+        { "action": "skill", "resource": "architecture-review", "effect": "allow" },
+        { "action": "skill", "resource": "graphify", "effect": "allow" },
+        { "action": "skill", "resource": "ponytail-audit", "effect": "allow" },
+        { "action": "skill", "resource": "review-security", "effect": "allow" },
+        { "action": "skill", "resource": "doc-coauthoring", "effect": "allow" }
+      ]
     }
   }
 }

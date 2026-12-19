@@ -18,9 +18,9 @@ const PROFILES = {
 };
 
 const DEFAULT_PROFILE = { figure: "visitor", tint: "#60a5fa", restingMood: "neutral", label: "Agent" };
-// Cap live WebGL subagent canvases in panel mode so browsers never exhaust WebGL contexts
+// Cap live WebGL subagent canvases so browsers never exhaust WebGL contexts
 const MAX_WEBGL_SUBAGENTS = 6;
-const MAX_STRIP_CHIPS = 4;
+const MAX_STRIP_FACES = 5;
 
 function getProfile(agent) {
   if (agent && Object.prototype.hasOwnProperty.call(PROFILES, agent)) {
@@ -139,6 +139,83 @@ function FlowConnectors({ subagents, dark }) {
   );
 }
 
+function StripAgentTile({ item, visi, dark }) {
+  const profile = getProfile(item.agent);
+  const active = item.activity === "thinking" || item.activity === "working";
+  const isError = item.detail === "Error";
+  const color = isError ? "#f87171" : profile.tint || "#60a5fa";
+  const bg = dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)";
+  const border = active ? `${color}88` : dark ? "rgba(255,255,255,0.10)" : "rgba(0,0,0,0.08)";
+  const fg = dark ? "#e5e7eb" : "#111827";
+  const muted = dark ? "#9ca3af" : "#6b7280";
+  const status = item.detail || item.activity || "Working";
+  const summary = item.task ? `${status} · ${item.task}` : status;
+
+  return (
+    <div
+      title={`${profile.label}: ${summary}`}
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: 8,
+        padding: "4px 10px 4px 6px",
+        borderRadius: 10,
+        background: bg,
+        border: `1px solid ${border}`,
+        flex: "1 1 0",
+        minWidth: 0,
+        height: 48,
+        boxSizing: "border-box",
+        overflow: "hidden",
+      }}
+    >
+      <div style={{ width: 38, height: 38, flexShrink: 0 }}>
+        {visi ? <Visi visi={visi} framing="face" /> : null}
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: 1, gap: 2 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 5, minWidth: 0 }}>
+          <span
+            style={{
+              width: 6,
+              height: 6,
+              borderRadius: "50%",
+              background: color,
+              flexShrink: 0,
+              boxShadow: active ? `0 0 6px ${color}` : "none",
+              animation: active ? "visiPulse 1.4s ease-in-out infinite" : "none",
+            }}
+          />
+          <span
+            style={{
+              fontSize: 11,
+              fontWeight: 600,
+              color: fg,
+              lineHeight: 1.2,
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            }}
+          >
+            {profile.label}
+          </span>
+        </div>
+        <span
+          style={{
+            fontSize: 10,
+            color: active ? color : muted,
+            lineHeight: 1.2,
+            whiteSpace: "nowrap",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+          }}
+        >
+          {summary}
+        </span>
+      </div>
+    </div>
+  );
+}
+
 function SubagentPill({ item, dark }) {
   const profile = getProfile(item.agent);
   const active = item.activity === "thinking" || item.activity === "working";
@@ -220,7 +297,7 @@ const SubagentCard = React.forwardRef(function SubagentCard({ item, visi, dark }
       }}
     >
       <div style={{ width: 64, height: 64, flexShrink: 0 }}>
-        <Visi visi={visi} framing="face" target={{ x: 0, y: 0.12 }} />
+        <Visi visi={visi} framing="face" />
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 4, fontSize: 11, fontWeight: 600 }}>
         <span
@@ -276,14 +353,14 @@ const SubagentCard = React.forwardRef(function SubagentCard({ item, visi, dark }
   );
 });
 
-function StripView({ state, mainVisi }) {
+function StripView({ state, mainVisi, subStores }) {
   const profile = getProfile(state.agent);
   const bg = state.dark ? "#13161f" : "#f1f3f8";
   const fg = state.dark ? "#e5e7eb" : "#111827";
   const muted = state.dark ? "#9ca3af" : "#6b7280";
   const border = state.dark ? "rgba(255,255,255,0.09)" : "rgba(0,0,0,0.08)";
   const activeCount = state.subagents.filter((s) => s.activity === "thinking" || s.activity === "working").length;
-  const visibleSubs = state.subagents.slice(0, MAX_STRIP_CHIPS);
+  const visibleSubs = state.subagents.slice(0, MAX_STRIP_FACES);
   const overflow = state.subagents.length - visibleSubs.length;
 
   function openPanel() {
@@ -353,23 +430,30 @@ function StripView({ state, mainVisi }) {
             style={{
               display: "flex",
               alignItems: "center",
-              gap: 6,
-              overflowX: "auto",
+              gap: 8,
               flex: 1,
               minWidth: 0,
-              scrollbarWidth: "none",
+              overflow: "hidden",
             }}
           >
-            {visibleSubs.map((sub) => (
-              <SubagentPill key={sub.id} item={sub} dark={state.dark} />
-            ))}
+            {visibleSubs.map((sub) => {
+              const entry = subStores.get(sub.id);
+              return (
+                <StripAgentTile
+                  key={sub.id}
+                  item={sub}
+                  visi={entry ? entry.visi : null}
+                  dark={state.dark}
+                />
+              );
+            })}
             {overflow > 0 ? (
               <span
                 style={{
                   fontSize: 10,
                   fontWeight: 600,
                   color: muted,
-                  padding: "3px 7px",
+                  padding: "4px 8px",
                   borderRadius: 999,
                   background: state.dark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.05)",
                   flexShrink: 0,
@@ -453,31 +537,28 @@ function App() {
 
       const incomingSubs = Array.isArray(payload.subagents) ? payload.subagents : [];
       const stores = subStoresRef.current;
+      const webglCap = mode === "strip" ? MAX_STRIP_FACES : MAX_WEBGL_SUBAGENTS;
+      const webglSubs = incomingSubs.slice(0, webglCap);
+      const activeIds = new Set();
 
-      if (mode === "panel") {
-        const webglSubs = incomingSubs.slice(0, MAX_WEBGL_SUBAGENTS);
-        const activeIds = new Set();
-        for (const sub of webglSubs) {
-          if (!sub || !sub.id) continue;
-          activeIds.add(sub.id);
-          let entry = stores.get(sub.id);
-          if (!entry || entry.agent !== sub.agent) {
-            entry = {
-              agent: sub.agent,
-              visi: makeVisi(getProfile(sub.agent), false),
-              lastActivity: null,
-              lastFeelingKey: null,
-              lastAccent: null,
-            };
-            stores.set(sub.id, entry);
-          }
-          syncStore(entry, sub);
+      for (const sub of webglSubs) {
+        if (!sub || !sub.id) continue;
+        activeIds.add(sub.id);
+        let entry = stores.get(sub.id);
+        if (!entry || entry.agent !== sub.agent) {
+          entry = {
+            agent: sub.agent,
+            visi: makeVisi(getProfile(sub.agent), false),
+            lastActivity: null,
+            lastFeelingKey: null,
+            lastAccent: null,
+          };
+          stores.set(sub.id, entry);
         }
-        for (const key of Array.from(stores.keys())) {
-          if (!activeIds.has(key)) stores.delete(key);
-        }
-      } else {
-        stores.clear();
+        syncStore(entry, sub);
+      }
+      for (const key of Array.from(stores.keys())) {
+        if (!activeIds.has(key)) stores.delete(key);
       }
 
       setState((prev) => ({
@@ -512,7 +593,7 @@ function App() {
   }, []);
 
   if (state.mode === "strip") {
-    return <StripView state={state} mainVisi={mainStoreRef.current.visi} />;
+    return <StripView state={state} mainVisi={mainStoreRef.current.visi} subStores={subStoresRef.current} />;
   }
 
   const profile = getProfile(state.agent);

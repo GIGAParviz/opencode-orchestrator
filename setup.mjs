@@ -258,13 +258,13 @@ function contains(parent, path) {
   return !isAbsolute(difference) && difference !== '..' && !difference.startsWith(`..${sep}`);
 }
 
-function replaceSkill(source, destination) {
+function replaceSkill(source, destination, filter) {
   const stage = mkdtempSync(join(dirname(destination), '.opencode-setup-'));
   const copy = join(stage, 'new');
   const previous = join(stage, 'previous');
   let restoreNeeded = false;
   try {
-    cpSync(source, copy, { recursive: true });
+    cpSync(source, copy, { recursive: true, filter });
     if (lstatSync(destination, { throwIfNoEntry: false })) {
       renameSync(destination, previous);
       restoreNeeded = true;
@@ -277,7 +277,7 @@ function replaceSkill(source, destination) {
         renameSync(previous, destination);
         restoreNeeded = false;
       } catch (restoreError) {
-        throw new Error(`Could not restore ${destination}; the previous skill is at ${previous}`, {
+        throw new Error(`Could not restore ${destination}; the previous directory is at ${previous}`, {
           cause: new AggregateError([error, restoreError]),
         });
       }
@@ -309,10 +309,23 @@ export function install({ repoDir, configDir, homeDir = homedir(), installExtern
   const templateDir = join(repoDir, '.opencode');
   const sourceSkills = realpathSync(join(templateDir, 'skills'));
   const skillsDir = join(configDir, 'skills');
+  const pluginsSourcePath = join(repoDir, 'plugins');
+  const sourcePlugins = lstatSync(pluginsSourcePath, { throwIfNoEntry: false })
+    ? realpathSync(pluginsSourcePath)
+    : undefined;
+  const pluginsDir = join(configDir, 'plugins');
   for (const path of [configDir, skillsDir]) {
     const target = realpathForCreate(path);
     if (contains(sourceSkills, target) || contains(target, sourceSkills)) {
       throw new Error(`Installer paths overlap: ${target} and bundled skills ${sourceSkills}`);
+    }
+  }
+  if (sourcePlugins) {
+    for (const path of [configDir, pluginsDir]) {
+      const target = realpathForCreate(path);
+      if (contains(sourcePlugins, target) || contains(target, sourcePlugins)) {
+        throw new Error(`Installer paths overlap: ${target} and bundled plugins ${sourcePlugins}`);
+      }
     }
   }
 
@@ -342,6 +355,25 @@ export function install({ repoDir, configDir, homeDir = homedir(), installExtern
   for (const name of installedSkills) {
     replaceSkill(join(sourceSkills, name), join(skillsDir, name));
   }
+
+  const installedPlugins = sourcePlugins
+    ? readdirSync(sourcePlugins, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && hasSkillFile(join(sourcePlugins, entry.name, 'plugin.toml')))
+      .map((entry) => entry.name)
+      .sort()
+    : [];
+  if (installedPlugins.length) {
+    mkdirSync(pluginsDir, { recursive: true });
+    for (const name of installedPlugins) {
+      const pluginRoot = join(sourcePlugins, name);
+      replaceSkill(pluginRoot, join(pluginsDir, name), (src) => {
+        const rel = relative(pluginRoot, src);
+        const top = rel.split(sep)[0];
+        return top !== 'src' && top !== 'node_modules';
+      });
+    }
+  }
+
   // Snapshot a legacy alias before writing the target it points to.
   const snapshot = sharedTarget && hasJsonc.isSymbolicLink();
   if (snapshot) copyFileSync(jsoncPath, backupPath, constants.COPYFILE_EXCL);
@@ -356,7 +388,7 @@ export function install({ repoDir, configDir, homeDir = homedir(), installExtern
   if (installExternal) {
     for (const name of missingExternalSkills) console.log(`Install ${name}: ${externalInstructions[name]}`);
   }
-  return { configPath, installedSkills, missingExternalSkills };
+  return { configPath, installedSkills, installedPlugins, missingExternalSkills };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -366,7 +398,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     });
     if (values['config-dir'] === '') throw new Error('--config-dir requires a path');
     const homeDir = homedir();
-    const { configPath, installedSkills, missingExternalSkills } = install({
+    const { configPath, installedSkills, installedPlugins, missingExternalSkills } = install({
       repoDir: fileURLToPath(new URL('.', import.meta.url)),
       configDir: resolve(values['config-dir'] ?? join(homeDir, '.config', 'opencode')),
       homeDir,
@@ -374,6 +406,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     });
     console.log(`Merged OpenCode config: ${configPath}`);
     console.log(`Bundled skills installed: ${installedSkills.join(', ') || 'none'}`);
+    if (installedPlugins.length) {
+      console.log(`Desktop plugins installed: ${installedPlugins.join(', ')}`);
+    }
     if (missingExternalSkills.length) {
       console.log(`Missing recommended external skills: ${missingExternalSkills.join(', ')}.`);
       if (!values['install-external']) console.log('Use --install-external for installation instructions.');

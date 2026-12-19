@@ -1,4 +1,4 @@
-$node = Get-Command node -CommandType Application -ErrorAction SilentlyContinue
+$node = Get-Command node -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
 if (-not $node) {
     [Console]::Error.WriteLine('node was not found on PATH. Install Node.js and run setup again.')
     exit 1

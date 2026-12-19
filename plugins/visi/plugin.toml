@@ -1,0 +1,7 @@
+id = "visi"
+name = "Visi Agent Face"
+version = "0.1.0"
+contract = "1.22"
+entry = "init.js"
+description = "Live WebGL Visi avatar reacting to active OpenCode agents and session state"
+capabilities = ["embeds"]

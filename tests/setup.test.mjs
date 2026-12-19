@@ -606,3 +606,18 @@ test('Windows PowerShell forwards a spaced path ending in a backslash and propag
   assert.equal(missing.status, 1, missing.stderr);
   assert.match(missing.stderr, /node.*not found/i);
 });
+
+test('install copies the visi Desktop plugin runtime files without src/', (t) => {
+  const options = fixture(t);
+  const result = install(options);
+
+  assert.deepEqual(result.installedPlugins, ['visi']);
+  const pluginDir = join(options.configDir, 'plugins', 'visi');
+  for (const rel of ['plugin.toml', 'init.js', 'embed-html.js', join('icons', 'visi.svg')]) {
+    assert.ok(existsSync(join(pluginDir, rel)), `expected ${rel} in installed plugin`);
+  }
+  assert.equal(existsSync(join(pluginDir, 'src')), false);
+  const check = spawnSync(process.execPath, ['--check', join(pluginDir, 'init.js')], { encoding: 'utf8' });
+  assert.equal(check.status, 0, check.stderr);
+  assert.match(readFileSync(join(pluginDir, 'init.js'), 'utf8'), /AddMcpTool\(\{[\s\S]*name:\s*["']express["']/);
+});

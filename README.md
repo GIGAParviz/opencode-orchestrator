@@ -73,6 +73,17 @@ Each agent also has role-specific skill permissions (deny `*` first, then allow 
 - **Bundled skills (`.opencode/skills/`)**: `backend-engineering`, `architecture-review`, `codebase-exploration`
 - **Recommended external skills**: `superpowers`, `ponytail`, `ui-ux-pro-max`, `graphify`, `review-security`, `review-bugbot`
 
+## Visi Desktop Avatar Plugin
+
+Running `node setup.mjs` also installs the bundled **Visi** OpenCode Desktop plugin (`plugins/visi/`) into `~/.config/opencode/plugins/visi/`.
+
+- Gives each specialist agent a distinct WebGL [visi](https://github.com/joshkim456/visi) character and colour tint.
+- Reacts automatically to live session state (`thinking`, `working` as a ball during tool calls, `listening` on prompts/approvals, `delighted` on completion, `unsure` on errors).
+- Registers the `visi_express` client MCP tool so models can also explicitly set feelings (`calm`, `warm`, `curious`, `delighted`, etc. or PAD coordinates) and gestures.
+- Adds a minimal live strip above the composer (`composer.before`) with the active agent face, animated flow arrows and subagent task chips; auto-hides when idle.
+- Adds a slim summary under each assistant turn (`session.message.footer`) listing the subagents that worked on it.
+- Enable it in OpenCode Desktop under **Settings > Extensions > Plugins** (approve the `embeds` capability), then toggle the side panel from the **Visi** titlebar button or `/visi`.
+
 ## Project-Local Use
 
 Clone this repository and start OpenCode from its directory:
